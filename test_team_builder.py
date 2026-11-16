@@ -1,4 +1,5 @@
-from team_builder import format_suggestion, summarize_team_counts
+import team_builder
+from team_builder import format_suggestion, summarize_team_counts, score_swap
 
 
 def test_format_suggestion_with_no_types():
@@ -29,3 +30,35 @@ def test_format_suggestion_with_three_types():
 def test_format_suggestion_with_more_than_five_types_shows_only_five():
     types = ["bug", "dark", "dragon", "electric", "fairy", "fighting", "fire"]
     assert format_suggestion(types) == "a bug, dark, dragon, electric, or fairy type"
+
+def test_swap_that_makes_team_worse_is_not_recommended(monkeypatch):
+    # Arrange: a team, and a candidate weak to five types
+    team = [
+        {"name": "A", "multipliers": {"fire": 2, "water": 2}},
+        {"name": "B", "multipliers": {"fire": 2}},
+    ]
+    weakness_count, four_x_count, resistance_count = summarize_team_counts(team)
+    worse_candidate = {t: 2 for t in ["fire", "water", "grass", "ice", "rock"]}
+    monkeypatch.setattr(team_builder, "get_pokemon_multipliers", lambda name: worse_candidate)
+
+    # Act
+    result = score_swap("badmon", "B", team, weakness_count, four_x_count, resistance_count, 500)
+
+    # Assert
+    assert result is None, "A swap that makes the team worse should not be recommended"
+
+def test_swap_that_makes_team_better_is_recommended(monkeypatch):
+    # Arrange: a team, and a candidate resistant to five types
+    team = [
+        {"name": "A", "multipliers": {"fire": 2, "water": 2}},
+        {"name": "B", "multipliers": {"fire": 2}},
+    ]
+    weakness_count, four_x_count, resistance_count = summarize_team_counts(team)
+    better_candidate = {t: 0.5 for t in ["fire", "water", "grass", "ice", "rock"]}
+    monkeypatch.setattr(team_builder, "get_pokemon_multipliers", lambda name: better_candidate)
+
+    # Act
+    result = score_swap("goodmon", "B", team, weakness_count, four_x_count, resistance_count, 500)
+
+    # Assert
+    assert result is not None, "A swap that makes the team better should be recommended"

@@ -219,10 +219,10 @@ def score_swap(
         if new_weak < current_weak or new_resistance > current_resistance:
             improved_against.append(attack_type)
 
-    score += candidate_bst / 80
-
     if score <= 0:
         return None
+
+    score += candidate_bst / 80
 
     return score, improved_against[:5]
 
