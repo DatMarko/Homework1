@@ -1,5 +1,6 @@
 import requests
 
+
 TYPE_CACHE = {}
 POKEMON_MULTIPLIER_CACHE = {}
 POKEMON_STATS_CACHE = {}
@@ -154,6 +155,17 @@ def get_pokemon_stats(pokemon_name):
     POKEMON_STATS_CACHE[normalized_name] = total_stats
     return total_stats
 
+def find_contributors(team_members):
+    """Return two dicts mapping each attack type to the names of team members weak to it and resistant to it."""
+    weakness_contributors = {}
+    resistance_contributors = {}
+    for member in team_members:
+        for attack_type, multiplier in member["multipliers"].items():
+            if multiplier > 1:
+                weakness_contributors.setdefault(attack_type, []).append(member["name"])
+            elif multiplier < 1:
+                resistance_contributors.setdefault(attack_type, []).append(member["name"])
+    return weakness_contributors, resistance_contributors
 
 def summarize_team_counts(team_members):
     """Return weakness, 4x weakness, and resistance counts for a team."""
@@ -163,10 +175,9 @@ def summarize_team_counts(team_members):
 
     for member in team_members:
         for attack_type, multiplier in member["multipliers"].items():
-            if multiplier == 2:
+            if multiplier > 1:
                 weakness_count[attack_type] = weakness_count.get(attack_type, 0) + 1
-            elif multiplier == 4:
-                weakness_count[attack_type] = weakness_count.get(attack_type, 0) + 1
+            if multiplier == 4:
                 four_x_weakness_count[attack_type] = four_x_weakness_count.get(attack_type, 0) + 1
             elif multiplier < 1:
                 resistance_count[attack_type] = resistance_count.get(attack_type, 0) + 1
@@ -267,23 +278,22 @@ def recommend_replacements(team_members, weakness_count, four_x_weakness_count, 
     scored.sort(key=lambda item: (-item[0], item[1], item[2]))
     return scored[:limit]
 
-
 def main():
     weakness_count = {}
     four_x_weakness_count = {}
     weakness_contributors = {}
     resistance_count = {}
     resistance_contributors = {}
-    team = []
+    team_names = []
     team_members = []
 
-    while len(team) < 6:
+    while len(team_names) < 6:
         name = input("Enter a Pokémon name (or press Enter to finish): ").strip()
         if not name:
             break
 
         normalized_name = name.strip().lower()
-        if any(member.lower() == normalized_name for member in team):
+        if any(member.lower() == normalized_name for member in team_names):
             print("That Pokémon is already in your team. Please choose a different one.")
             continue
 
@@ -303,7 +313,7 @@ def main():
             resistance_count,
             resistance_contributors,
         )
-        team.append(format_name(name))
+        team_names.append(format_name(name))
         team_members.append(
             {
                 "name": format_name(name),
@@ -316,7 +326,7 @@ def main():
             }
         )
 
-    print("Team:", team)
+    print("Team:", team_names)
     print("Weakness count:")
     for weakness, count in sorted(weakness_count.items(), key=lambda item: (-item[1], item[0])):
         print(f"  {weakness}: {count}")
