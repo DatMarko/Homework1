@@ -1,9 +1,27 @@
+import json
+
 import requests
 
 
 TYPE_CACHE = {}
 POKEMON_MULTIPLIER_CACHE = {}
 POKEMON_STATS_CACHE = {}
+CACHE_FILE = "pokemon_cache.json"
+
+
+def load_cache(path):
+    """Return the cache saved at path, or an empty dict if there is no usable file."""
+    try:
+        with open(path, encoding="utf-8") as file:
+            return json.load(file)
+    except (FileNotFoundError, json.JSONDecodeError):
+        return {}
+
+
+def save_cache(path, cache):
+    """Write the cache dict to path as JSON."""
+    with open(path, "w", encoding="utf-8") as file:
+        json.dump(cache, file)
 
 
 def get_pokemon_multipliers(pokemon_name):
@@ -249,6 +267,10 @@ def recommend_replacements(team_members, weakness_count, four_x_weakness_count, 
     return scored[:limit]
 
 def main():
+    saved_cache = load_cache(CACHE_FILE)
+    POKEMON_MULTIPLIER_CACHE.update(saved_cache.get("multipliers", {}))
+    POKEMON_STATS_CACHE.update(saved_cache.get("stats", {}))
+
     team_names = []
     team_members = []
 
@@ -301,12 +323,16 @@ def main():
         print(f"  {weakness} ({count} Pokémon): consider adding {format_suggestion(suggestions)}")
 
     print("\nSuggested swaps:")
-    replacements = recommend_replacements(
-        team_members,
-        weakness_count,
-        four_x_weakness_count,
-        resistance_count,
-    )
+    try:
+        replacements = recommend_replacements(
+            team_members,
+            weakness_count,
+            four_x_weakness_count,
+            resistance_count,
+        )
+    finally:
+        # Save even if the search is interrupted, so the fetching done so far is kept.
+        save_cache(CACHE_FILE, {"multipliers": POKEMON_MULTIPLIER_CACHE, "stats": POKEMON_STATS_CACHE})
     if not replacements:
         print("  None found")
     else:

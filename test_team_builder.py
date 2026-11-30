@@ -1,5 +1,5 @@
 import team_builder
-from team_builder import format_suggestion, summarize_team_counts, score_swap, find_contributors
+from team_builder import format_suggestion, summarize_team_counts, score_swap, find_contributors, load_cache, save_cache
 
 
 def test_format_suggestion_with_no_types():
@@ -89,3 +89,16 @@ def test_find_contributors_lists_pokemon_resistant_to_each_type():
     # Assert
     assert weakness_contributors == {}
     assert resistance_contributors["water"] == ["Squirtle"]
+
+
+def test_cache_round_trip(tmp_path):
+    path = tmp_path / "cache.json"
+    cache = {"stats": {"bulbasaur": 318}, "multipliers": {"bulbasaur": {"fire": 2, "water": 0.5}}}
+
+    save_cache(path, cache)
+
+    assert load_cache(path) == cache
+
+
+def test_load_cache_returns_empty_dict_when_file_is_missing(tmp_path):
+    assert load_cache(tmp_path / "does_not_exist.json") == {}
