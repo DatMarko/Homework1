@@ -49,36 +49,6 @@ def format_name(name):
     return name.strip().title()
 
 
-def update_team_summary(
-    team_name,
-    multipliers,
-    weakness_count,
-    four_x_weakness_count,
-    weakness_contributors,
-    resistance_count,
-    resistance_contributors,
-):
-    display_name = format_name(team_name)
-    for attack_type, multiplier in multipliers.items():
-        if multiplier == 2:
-            weakness_count[attack_type] = weakness_count.get(attack_type, 0) + 1
-            weakness_contributors[attack_type] = weakness_contributors.get(attack_type, "") + (
-                ", " if weakness_contributors.get(attack_type, "") else ""
-            ) + display_name
-
-        elif multiplier == 4:
-            weakness_count[attack_type] = weakness_count.get(attack_type, 0) + 1
-            four_x_weakness_count[attack_type] = four_x_weakness_count.get(attack_type, 0) + 1
-            weakness_contributors[attack_type] = weakness_contributors.get(attack_type, "") + (
-                ", " if weakness_contributors.get(attack_type, "") else ""
-            ) + display_name
-
-        elif multiplier < 1:
-            resistance_count[attack_type] = resistance_count.get(attack_type, 0) + 1
-            resistance_contributors[attack_type] = resistance_contributors.get(attack_type, "") + (
-                ", " if resistance_contributors.get(attack_type, "") else ""
-            ) + display_name
-
 
 def get_defensive_type_suggestions(weakness_type):
     """Return types that resist or are immune to a given weakness type."""
@@ -279,11 +249,6 @@ def recommend_replacements(team_members, weakness_count, four_x_weakness_count, 
     return scored[:limit]
 
 def main():
-    weakness_count = {}
-    four_x_weakness_count = {}
-    weakness_contributors = {}
-    resistance_count = {}
-    resistance_contributors = {}
     team_names = []
     team_members = []
 
@@ -304,15 +269,6 @@ def main():
             print("Please enter a valid Pokémon name.")
             continue
 
-        update_team_summary(
-            name,
-            multipliers,
-            weakness_count,
-            four_x_weakness_count,
-            weakness_contributors,
-            resistance_count,
-            resistance_contributors,
-        )
         team_names.append(format_name(name))
         team_members.append(
             {
@@ -327,6 +283,10 @@ def main():
         )
 
     print("Team:", team_names)
+    weakness_count, four_x_weakness_count, resistance_count = summarize_team_counts(team_members)
+
+    weakness_contributors, resistance_contributors = find_contributors(team_members)
+
     print("Weakness count:")
     for weakness, count in sorted(weakness_count.items(), key=lambda item: (-item[1], item[0])):
         print(f"  {weakness}: {count}")
@@ -363,7 +323,8 @@ def main():
 
     print("\nWeakness contributors:")
     for weakness, contributors in sorted(weakness_contributors.items(), key=lambda item: item[0]):
-        print(f"  {weakness}: {contributors}")
+        print(f"  {weakness}: {', '.join(contributors)}")
+
 
     print("\nResistance count:")
     for resistance, count in sorted(resistance_count.items(), key=lambda item: (-item[1], item[0])):
@@ -371,7 +332,7 @@ def main():
 
     print("\nResistance contributors:")
     for resistance, contributors in sorted(resistance_contributors.items(), key=lambda item: item[0]):
-        print(f"  {resistance}: {contributors}")
+        print(f"  {resistance}: {', '.join(contributors)}")
 
 
 if __name__ == "__main__":
