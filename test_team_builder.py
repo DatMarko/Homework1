@@ -1,5 +1,5 @@
 import team_builder
-from team_builder import format_suggestion, summarize_team_counts, score_swap, find_contributors, load_cache, save_cache
+from team_builder import format_suggestion, summarize_team_counts, score_swap, find_contributors, load_cache, save_cache, team_balance_score
 
 
 def test_format_suggestion_with_no_types():
@@ -102,3 +102,18 @@ def test_cache_round_trip(tmp_path):
 
 def test_load_cache_returns_empty_dict_when_file_is_missing(tmp_path):
     assert load_cache(tmp_path / "does_not_exist.json") == {}
+
+def test_two_2x_weaknesses_score_worse_than_one_4x_weakness():
+    # lower score = better balanced
+    two_small_holes = [{"name": "A", "multipliers": {"fire": 2, "water": 2}}]
+    one_big_hole    = [{"name": "B", "multipliers": {"fire": 4}}]
+
+    assert team_balance_score(two_small_holes) > team_balance_score(one_big_hole)
+
+
+def test_4x_weakness_scores_worse_than_2x_weakness():
+    # lower score = better balanced
+    one_small_hole = [{"name": "A", "multipliers": {"fire": 2}}]
+    one_big_hole = [{"name": "B", "multipliers": {"fire": 4}}]
+
+    assert team_balance_score(one_big_hole) > team_balance_score(one_small_hole)

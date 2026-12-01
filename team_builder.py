@@ -6,6 +6,7 @@ import requests
 TYPE_CACHE = {}
 POKEMON_MULTIPLIER_CACHE = {}
 POKEMON_STATS_CACHE = {}
+PENALTY = {2: 1, 4: 1.5}
 CACHE_FILE = "pokemon_cache.json"
 
 
@@ -265,6 +266,18 @@ def recommend_replacements(team_members, weakness_count, four_x_weakness_count, 
 
     scored.sort(key=lambda item: (-item[0], item[1], item[2]))
     return scored[:limit]
+
+def team_balance_score(team_members):
+    """Return a number for how unbalanced a team is. Lower is better."""
+    total_score = 0 
+    for member in team_members:
+        for attack_type, multiplier in member["multipliers"].items():
+            if multiplier in PENALTY:
+                total_score += PENALTY[multiplier]
+    
+    
+    return total_score
+
 
 def main():
     saved_cache = load_cache(CACHE_FILE)
