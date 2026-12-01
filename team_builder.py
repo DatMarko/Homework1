@@ -7,6 +7,8 @@ TYPE_CACHE = {}
 POKEMON_MULTIPLIER_CACHE = {}
 POKEMON_STATS_CACHE = {}
 PENALTY = {2: 1, 4: 1.5}
+RESISTANCE_CREDIT = 0.5  # points removed from an attack type's penalty per resistant team member
+MAX_CREDIT_FRACTION = 0.5  # resistances can cancel at most this share of a type's penalty
 CACHE_FILE = "pokemon_cache.json"
 
 
@@ -268,14 +270,28 @@ def recommend_replacements(team_members, weakness_count, four_x_weakness_count, 
     return scored[:limit]
 
 def team_balance_score(team_members):
-    """Return a number for how unbalanced a team is. Lower is better."""
-    total_score = 0 
+    """Return a number for how unbalanced a team's defence is. Lower is better.
+
+    Per attack type: add PENALTY points for each weak member, then subtract
+    RESISTANCE_CREDIT for each resistant member, but never cancel more than
+    MAX_CREDIT_FRACTION of that type's penalty. Types nobody is weak to score 0.
+    """
+    weakness_points = {}
+    resistance_count = {}
+
     for member in team_members:
         for attack_type, multiplier in member["multipliers"].items():
             if multiplier in PENALTY:
-                total_score += PENALTY[multiplier]
-    
-    
+                weakness_points[attack_type] = weakness_points.get(attack_type, 0) + PENALTY[multiplier]
+            elif multiplier < 1:
+                resistance_count[attack_type] = resistance_count.get(attack_type, 0) + 1
+
+    total_score = 0
+    for attack_type, points in weakness_points.items():
+        credit = RESISTANCE_CREDIT * resistance_count.get(attack_type, 0)
+        credit = min(credit, points * MAX_CREDIT_FRACTION)
+        total_score += points - credit
+
     return total_score
 
 

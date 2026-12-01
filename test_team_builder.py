@@ -117,3 +117,23 @@ def test_4x_weakness_scores_worse_than_2x_weakness():
     one_big_hole = [{"name": "B", "multipliers": {"fire": 4}}]
 
     assert team_balance_score(one_big_hole) > team_balance_score(one_small_hole)
+    
+def test_resistant_member_lowers_score_for_a_shared_weakness():
+    # lower score = better balanced
+    without_resistant = [{"name": "A", "multipliers": {"water": 2}},{"name": "B", "multipliers": {"water": 2}}]
+    with_resistant = [{"name": "A", "multipliers": {"water": 2}},{"name": "B", "multipliers": {"water": 2}},{"name": "C", "multipliers": {"water": 0.5}}]
+
+    assert team_balance_score(with_resistant) < team_balance_score(without_resistant)
+
+def test_resistances_cannot_erase_a_weakness():
+    # lower score = better balanced
+    one_fire_weakness = [{"name": "A", "multipliers": {"fire": 2}},{"name": "B", "multipliers": {"fire": 0.5}},{"name": "C", "multipliers": {"fire": 0.5}}]
+
+    assert team_balance_score(one_fire_weakness) > 0
+    
+def test_resistance_to_a_type_nobody_is_weak_to_does_not_change_score():
+    # lower score = better balanced
+    with_one_useless_resistance = [{"name": "A", "multipliers": {"fire": 2}},{"name": "B", "multipliers": {"water": 0.5}},{"name": "C", "multipliers": {"fire": 4}}]
+    without_one_useless_resistance = [{"name": "A", "multipliers": {"fire": 2}},{"name": "C", "multipliers": {"fire": 4}}]
+
+    assert team_balance_score(with_one_useless_resistance) == team_balance_score(without_one_useless_resistance)
